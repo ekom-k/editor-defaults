@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=../lib/overrides.sh
+source "$ROOT_DIR/lib/overrides.sh"
+
+usage() {
+  cat <<'USAGE'
+editor-defaults - inspect editor indentation defaults
+
+Usage:
+  editor-defaults [options]
+
+Options:
+  --config PATH   Override config path (default: config/overrides.yml)
+  --lang NAME     Print one language override block
+  --list          List configured languages
+  --check         Validate config and .editorconfig
+  --print         Print the default profile
+  -h, --help      Show this help
+
+Exit codes:
+  0 success
+  1 validation failure
+  2 usage error
+USAGE
+}
+
+config_path="$ROOT_DIR/config/overrides.yml"
+lang=""
+action="print"
+
+while (($# > 0)); do
+  case "$1" in
+    --config)
+      [[ $# -ge 2 ]] || { usage >&2; exit 2; }
+      config_path="$2"
+      shift 2
+      ;;
+    --lang)
+      [[ $# -ge 2 ]] || { usage >&2; exit 2; }
+      lang="$2"
+      action="lang"
+      shift 2
+      ;;
+    --list)
+      action="list"
+      shift
+      ;;
+    --check)
+      action="check"
+      shift
+      ;;
+    --print)
+      action="print"
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      printf 'unknown option: %s\n' "$1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+case "$action" in
+  check)
+    if override_validate "$ROOT_DIR" "$config_path"; then
+      printf 'ok: editor defaults valid\n'
+      exit 0
+    fi
+    printf 'error: editor defaults invalid\n' >&2
+    exit 1
+    ;;
+  list)
+    override_languages "$config_path" || exit 1
+    ;;
+  lang)
+    block="$(override_lookup "$config_path" "$lang")" || exit 1
+    if [[ -z "$block" ]]; then
+      printf 'unknown language: %s\n' "$lang" >&2
+      exit 1
+    fi
+    printf '%s\n' "$block"
+    ;;
+  print)
+    printf 'config=%s\n' "$config_path"
+    printf 'root=true\n'
+    printf 'default_indent_style=space\n'
+    printf 'default_indent_size=2\n'
+    ;;
+esac
