@@ -1,0 +1,24 @@
+defaults:
+  indent_style: space
+  indent_size: 2
+  end_of_line: lf
+  insert_final_newline: true
+  trim_trailing_whitespace: true
+
+languages:
+  go:
+    indent_style: tab
+    indent_size: 4
+  makefile:
+    indent_style: tab
+    indent_size: 4
+  nginx:
+    indent_style: space
+    indent_size: 4
+    trim_trailing_whitespace: false
+    match: nginx.conf,access.log,error.log
+  markdown:
+    trim_trailing_whitespace: false
+  shell:
+    indent_style: space
+    indent_size: 4
